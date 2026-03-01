@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Angie - Spin Hadiah & WA</title>
+    
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: #080006; 
+            overflow: hidden; 
+            font-family: 'Arial', sans-serif;
+            touch-action: none; user-select: none; 
+        }
+
+        /* Watermark Bang Coding */
+        .watermark {
+            position: fixed;
+            bottom: 15px;
+            width: 100%;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 14px;
+            font-weight: bold;
+            z-index: 1000;
+            pointer-events: none; 
+            letter-spacing: 2px;
+        }
+
+        /* --- STYLING BAGIAN ANIMASI PARTIKEL --- */
+        canvas {
+            display: block; position: absolute; top: 0; left: 0; z-index: 1;
+            transition: opacity 1s ease;
+        }
+
+        #startScreen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; justify-content: center; align-items: center;
+            background-color: rgba(0, 0, 0, 0.85); backdrop-filter: blur(5px);
+            z-index: 100; transition: opacity 1s ease;
+        }
+
+        .btn-glowing {
+            padding: 15px 45px; font-size: 24px; font-weight: bold; color: #fff;
+            background: linear-gradient(45deg, #ff1493, #ff69b4); border: none;
+            border-radius: 50px; cursor: pointer;
+            box-shadow: 0 0 30px rgba(255, 20, 147, 0.6);
+            animation: pulse 1.5s infinite alternate;
+        }
+
+        .btn-wa {
+            background: linear-gradient(45deg, #25D366, #128C7E); /* Warna hijau WA */
+            box-shadow: 0 0 30px rgba(37, 211, 102, 0.6);
+            padding: 15px 35px; font-size: 20px; font-weight: bold; color: #fff;
+            border: none; border-radius: 50px; cursor: pointer;
+            animation: pulseWa 1.5s infinite alternate;
+            display: none; /* Disembunyikan awalnya */
+            margin-top: 15px;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 20px rgba(255, 20, 147, 0.5); }
+            100% { transform: scale(1.1); box-shadow: 0 0 45px rgba(255, 20, 147, 1); }
+        }
+
+        @keyframes pulseWa {
+            0% { transform: scale(1); box-shadow: 0 0 20px rgba(37, 211, 102, 0.5); }
+            100% { transform: scale(1.05); box-shadow: 0 0 40px rgba(37, 211, 102, 1); }
+        }
+
+        /* Tombol Lanjutkan ke Hadiah */
+        #continueButton {
+            position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%);
+            z-index: 50; display: none; opacity: 0; transition: opacity 1s ease;
+            font-size: 20px; padding: 12px 35px;
+        }
+
+        /* --- STYLING BAGIAN SPIN WHEEL --- */
+        #wheelScreen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #2b0015 0%, #05000a 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 200; opacity: 0; pointer-events: none; 
+            transition: opacity 1.2s ease-in-out;
+            color: white;
+        }
+
+        #wheelScreen h1 {
+            font-size: 32px; margin-bottom: 10px; text-shadow: 0 0 15px #ff1493;
+            text-align: center;
+        }
+
+        .wheel-container {
+            position: relative; width: 320px; height: 320px; margin: 20px 0;
+        }
+
+        /* Jarum Penunjuk */
+        .pointer {
+            position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+            width: 0; height: 0; border-left: 20px solid transparent; border-right: 20px solid transparent;
+            border-top: 40px solid #ffffff; z-index: 10; filter: drop-shadow(0 0 10px #ff1493);
+        }
+
+        #wheelCanvas {
+            width: 100%; height: 100%; border-radius: 50%;
+            box-shadow: 0 0 30px rgba(255, 20, 147, 0.8), inset 0 0 20px rgba(0,0,0,0.5);
+            transition: transform 5s cubic-bezier(0.25, 0.1, 0.15, 1);
+        }
+
+        #spinButton {
+            padding: 15px 40px; font-size: 22px; font-weight: bold; color: #fff;
+            background: linear-gradient(45deg, #ff1493, #ff69b4); border: none;
+            border-radius: 50px; cursor: pointer; box-shadow: 0 0 20px rgba(255, 20, 147, 0.5);
+            transition: transform 0.2s, background 0.3s;
+        }
+        
+        #spinButton:active { transform: scale(0.95); }
+        #spinButton:disabled { background: gray; cursor: not-allowed; box-shadow: none; }
+
+        #resultText {
+            margin-top: 20px; font-size: 20px; font-weight: bold;
+            color: #ffb6c1; text-align: center; min-height: 80px;
+            text-shadow: 0 0 10px #ff1493; line-height: 1.4;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="watermark">Made by bang coding</div>
+
+    <div id="startScreen">
+        <button id="startButton" class="btn-glowing">Mulai Kejutan ✨</button>
+    </div>
+
+    <canvas id="birthdayCanvas"></canvas>
+    
+    <button id="continueButton" class="btn-glowing">Buka Hadiah 🎁</button>
+
+    <div id="wheelScreen">
+        <h1>Putar Roda Keberuntungan!</h1>
+        <p style="margin: 0; font-size: 18px; color: #ccc;">Kamu punya <span id="chancesLeft" style="color: #ff1493; font-weight: bold;">2</span> kesempatan putar</p>
+        
+        <div class="wheel-container">
+            <div class="pointer"></div>
+            <canvas id="wheelCanvas" width="500" height="500"></canvas>
+        </div>
+        
+        <button id="spinButton">Putar Sekarang!</button>
+        <button id="waButton" class="btn-wa">Pilih Hadiah di WA 📲</button>
+
+        <div id="resultText">Semoga beruntung, Angie!</div>
+    </div>
+
+    <script>
+        // --- BAGIAN 1: LOGIKA PARTIKEL UTAMA ---
+        const canvas = document.getElementById('birthdayCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTing() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(880, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.6);
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+            osc.connect(gainNode); gainNode.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+        }
+
+        function playBoom() {
+            if (!audioCtx) return;
+            const bufferSize = audioCtx.sampleRate * 0.4; const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0); for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.setValueAtTime(1200, audioCtx.currentTime); filter.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.4);
+            const gainNode = audioCtx.createGain(); gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            noise.connect(filter); filter.connect(gainNode); gainNode.connect(audioCtx.destination); noise.start();
+        }
+
+        const rainParticles = [];
+        const rainCount = width < 600 ? 350 : 700; 
+        for (let i = 0; i < rainCount; i++) {
+            rainParticles.push({ x: Math.random() * width, y: Math.random() * height, speed: Math.random() * 6 + 3, length: Math.random() * 25 + 10, opacity: Math.random() * 0.6 + 0.1, thickness: Math.random() * 2 + 0.5 });
+        }
+
+        function drawRain() {
+            rainParticles.forEach(p => {
+                p.y += p.speed; if (p.y > height) { p.y = -p.length; p.x = Math.random() * width; }
+                ctx.strokeStyle = `rgba(255, 20, 147, ${p.opacity})`; ctx.lineWidth = p.thickness;
+                ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y + p.length); ctx.stroke();
+            });
+        }
+
+        const particles = []; let targets = []; const particleCount = 8000; 
+        const colors = ['#ff1493', '#ff69b4', '#ffb6c1', '#ffffff', '#ffc0cb'];
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width; this.y = Math.random() * height;
+                this.targetX = this.x; this.targetY = this.y;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.size = Math.random() * 1.5 + 1; this.vx = 0; this.vy = 0; this.acc = 0.08; this.friction = 0.85; 
+            }
+            update() {
+                if (mouse.x !== null && mouse.y !== null) {
+                    let dxMouse = this.x - mouse.x; let dyMouse = this.y - mouse.y;
+                    let distance = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
+                    if (distance < mouse.radius) {
+                        let force = (mouse.radius - distance) / mouse.radius;
+                        this.vx += (dxMouse / distance) * force * 8; this.vy += (dyMouse / distance) * force * 8;
+                    }
+                }
+                this.vx += (this.targetX - this.x) * this.acc; this.vy += (this.targetY - this.y) * this.acc;
+                this.vx *= this.friction; this.vy *= this.friction; this.x += this.vx; this.y += this.vy;
+            }
+            draw() { ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); }
+        }
+
+        for (let i = 0; i < particleCount; i++) particles.push(new Particle());
+
+        let fireworks = [];
+        class Firework {
+            constructor(x, y, isSpecial = false) {
+                this.x = x; this.y = y; this.isSpecial = isSpecial;
+                this.color = isSpecial ? '#ffffff' : `hsl(${Math.random() * 360}, 100%, 70%)`;
+                this.particles = [];
+                let pCount = isSpecial ? 200 : 70; let power = isSpecial ? 25 : 18;
+                for(let i=0; i<pCount; i++) { 
+                    let angle = Math.random() * Math.PI * 2; let speed = Math.random() * power;
+                    this.particles.push({ x: this.x, y: this.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, alpha: 1, size: Math.random() * (isSpecial ? 4 : 3) + 1, color: isSpecial ? colors[Math.floor(Math.random() * colors.length)] : this.color });
+                }
+                playBoom();
+            }
+            updateAndDraw() {
+                for(let i=0; i<this.particles.length; i++) {
+                    let p = this.particles[i];
+                    p.vx *= 0.94; p.vy *= 0.94; p.vy += 0.25; p.x += p.vx; p.y += p.vy; p.alpha -= this.isSpecial ? 0.01 : 0.015;
+                    ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+                }
+                ctx.globalAlpha = 1; this.particles = this.particles.filter(p => p.alpha > 0);
+            }
+        }
+
+        function getPixels(drawFunction, gap = 4) {
+            const offCanvas = document.createElement('canvas'); const offCtx = offCanvas.getContext('2d');
+            offCanvas.width = width; offCanvas.height = height; drawFunction(offCtx);
+            const pixels = offCtx.getImageData(0, 0, width, height).data; let newTargets = [];
+            for (let y = 0; y < height; y += gap) { for (let x = 0; x < width; x += gap) { if (pixels[(y * width + x) * 4 + 3] > 128) newTargets.push({x, y}); } }
+            return newTargets;
+        }
+
+        function drawText(offCtx, text, fontSize) {
+            offCtx.fillStyle = 'white'; offCtx.font = `bold ${fontSize}px Arial`; offCtx.textAlign = 'center'; offCtx.textBaseline = 'middle'; offCtx.fillText(text, width / 2, height / 2);
+        }
+
+        function drawStarAndAngie(offCtx) {
+            const cx = width / 2; const cy = height / 2; const outerRadius = Math.min(width, height) * 0.4; const innerRadius = outerRadius * 0.55; const spikes = 5;
+            offCtx.strokeStyle = 'white'; offCtx.lineWidth = width < 600 ? 10 : 14; offCtx.beginPath();
+            let rot = Math.PI / 2 * 3; let step = Math.PI / spikes;
+            offCtx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) { offCtx.lineTo(cx + Math.cos(rot) * outerRadius, cy + Math.sin(rot) * outerRadius); rot += step; offCtx.lineTo(cx + Math.cos(rot) * innerRadius, cy + Math.sin(rot) * innerRadius); rot += step; }
+            offCtx.closePath(); offCtx.stroke(); 
+            let fontSize = width < 600 ? 45 : 75; 
+            offCtx.fillStyle = 'white'; offCtx.textAlign = 'center'; offCtx.textBaseline = 'middle'; offCtx.font = `bold ${fontSize}px Arial`; offCtx.fillText('ANGIE', cx, cy + 5); 
+        }
+
+        const sequence = [
+            { type: 'text', val: '3', duration: 2000, size: 280, gap: 5 },
+            { type: 'text', val: '2', duration: 2000, size: 280, gap: 5 },
+            { type: 'text', val: '1', duration: 2000, size: 280, gap: 5 },
+            { type: 'text', val: 'Happy', duration: 2200, size: 140, gap: 4 },
+            { type: 'text', val: 'Birthday', duration: 2200, size: 110, gap: 4 },
+            { type: 'text', val: 'To You!', duration: 2500, size: 100, gap: 4 },
+            { type: 'star', duration: 9999999, gap: 3 }
+        ];
+
+        let stepIndex = 0; let animationRunning = false; let flashAlpha = 0; let canvasActive = true;
+
+        function updateTargets() {
+            if (!animationRunning) return;
+            let currentStep = sequence[stepIndex];
+            playTing(); 
+            
+            if (currentStep.type === 'text') {
+                let fontSize = width < 600 ? currentStep.size * 0.7 : currentStep.size;
+                targets = getPixels((ctx) => drawText(ctx, currentStep.val, fontSize), currentStep.gap);
+            } else {
+                targets = getPixels((ctx) => drawStarAndAngie(ctx), currentStep.gap);
+                setInterval(() => { if(canvasActive) fireworks.push(new Firework(Math.random() * width, Math.random() * height * 0.5)); }, 800);
+                
+                setTimeout(() => {
+                    const btn = document.getElementById('continueButton');
+                    btn.style.display = 'block';
+                    setTimeout(() => btn.style.opacity = '1', 100);
+                }, 3000); 
+            }
+
+            for (let i = 0; i < particles.length; i++) {
+                let target = targets[i % targets.length] || {x: Math.random() * width, y: Math.random() * height};
+                particles[i].targetX = target.x; particles[i].targetY = target.y;
+                particles[i].vx += (Math.random() - 0.5) * 35; particles[i].vy += (Math.random() - 0.5) * 35;
+            }
+
+            if (stepIndex < sequence.length - 1) { setTimeout(() => { stepIndex++; updateTargets(); }, currentStep.duration); }
+        }
+
+        let mouse = { x: null, y: null, radius: 100 }; let touchStartX = 0, touchStartY = 0; let isSwiping = false;
+
+        function handlePointerDown(x, y) { initAudio(); touchStartX = x; touchStartY = y; mouse.x = x; mouse.y = y; isSwiping = false; }
+        function handlePointerMove(x, y) { mouse.x = x; mouse.y = y; if (Math.abs(x - touchStartX) > 10 || Math.abs(y - touchStartY) > 10) isSwiping = true; }
+        function handlePointerUp() { if (!isSwiping && stepIndex >= sequence.length - 1 && canvasActive) { fireworks.push(new Firework(touchStartX, touchStartY, true)); flashAlpha = 0.25; } mouse.x = null; mouse.y = null; isSwiping = false; }
+
+        window.addEventListener('mousedown', (e) => { if(!e.target.closest('button')) handlePointerDown(e.clientX, e.clientY); });
+        window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', handlePointerUp);
+        window.addEventListener('touchstart', (e) => { if(!e.target.closest('button')) handlePointerDown(e.touches[0].clientX, e.touches[0].clientY); }, {passive: false});
+        window.addEventListener('touchmove', (e) => handlePointerMove(e.touches[0].clientX, e.touches[0].clientY), {passive: false});
+        window.addEventListener('touchend', handlePointerUp);
+
+        function animate() {
+            if(!canvasActive) return; 
+            ctx.fillStyle = 'rgba(8, 0, 10, 0.35)'; ctx.fillRect(0, 0, width, height); 
+            if (flashAlpha > 0) { ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`; ctx.fillRect(0, 0, width, height); flashAlpha -= 0.04; }
+            if (stepIndex < 6 && animationRunning) drawRain();
+            for (let i = fireworks.length - 1; i >= 0; i--) { fireworks[i].updateAndDraw(); if (fireworks[i].particles.length === 0) fireworks.splice(i, 1); }
+            for (let i = 0; i < particles.length; i++) { particles[i].update(); particles[i].draw(); }
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight;
+            if(animationRunning && canvasActive) {
+                let cStep = sequence[stepIndex];
+                if (cStep.type === 'text') { targets = getPixels((ctx) => drawText(ctx, cStep.val, width < 600 ? cStep.size * 0.7 : cStep.size), cStep.gap); } 
+                else { targets = getPixels((ctx) => drawStarAndAngie(ctx), cStep.gap); }
+                for (let i = 0; i < particles.length; i++) { let t = targets[i % targets.length] || particles[i]; particles[i].targetX = t.x; particles[i].targetY = t.y; }
+            }
+        });
+
+        // --- BAGIAN 2: LOGIKA SPIN WHEEL (JALUR ADMIN) & WHATSAPP ---
+        const wheelCanvas = document.getElementById('wheelCanvas');
+        const wheelCtx = wheelCanvas.getContext('2d');
+        
+        // 6 Hadiah
+        const prizes = ['Coklat', 'Cimory Bites', '5k', '10k', '50k (Utama!)', 'Pilihan Bebas Admin'];
+        const wheelColors = ['#ff1493', '#ff69b4', '#ff1493', '#ff69b4', '#ff1493', '#ff69b4'];
+        
+        function drawWheel() {
+            const centerX = wheelCanvas.width / 2;
+            const centerY = wheelCanvas.height / 2;
+            const radius = centerX;
+            const arc = Math.PI * 2 / prizes.length;
+
+            for (let i = 0; i < prizes.length; i++) {
+                const angle = i * arc;
+                wheelCtx.beginPath();
+                wheelCtx.fillStyle = wheelColors[i];
+                wheelCtx.moveTo(centerX, centerY);
+                wheelCtx.arc(centerX, centerY, radius, angle, angle + arc, false);
+                wheelCtx.lineTo(centerX, centerY);
+                wheelCtx.fill();
+                
+                // Gambar Border tipis
+                wheelCtx.strokeStyle = '#ffffff';
+                wheelCtx.lineWidth = 2;
+                wheelCtx.stroke();
+
+                // Gambar Teks HD
+                wheelCtx.save();
+                wheelCtx.translate(centerX + Math.cos(angle + arc / 2) * (radius * 0.65), 
+                                   centerY + Math.sin(angle + arc / 2) * (radius * 0.65));
+                wheelCtx.rotate(angle + arc / 2);
+                wheelCtx.fillStyle = '#ffffff';
+                wheelCtx.font = 'bold 22px Arial';
+                wheelCtx.textAlign = 'center';
+                wheelCtx.textBaseline = 'middle';
+                
+                // Pecah teks panjang jadi 2 baris
+                let text = prizes[i];
+                if(text.includes('Bebas')) {
+                    wheelCtx.fillText('Pilihan Bebas', 0, -12);
+                    wheelCtx.fillText('Dari Admin', 0, 12);
+                } else if(text.includes('Utama')) {
+                    wheelCtx.fillText('50k', 0, -12);
+                    wheelCtx.fillText('(Utama!)', 0, 12);
+                } else {
+                    wheelCtx.fillText(text, 0, 0);
+                }
+                wheelCtx.restore();
+            }
+        }
+        
+        drawWheel();
+
+        let spinsLeft = 2;
+        let currentRotation = 0;
+
+        document.getElementById('spinButton').addEventListener('click', () => {
+            if (spinsLeft <= 0) return;
+            
+            const btn = document.getElementById('spinButton');
+            const resultText = document.getElementById('resultText');
+            btn.disabled = true;
+            resultText.innerText = 'Roda berputar...';
+            playTing(); 
+
+            // LOGIKA CURANG 😈
+            let targetIndex;
+            if (spinsLeft === 2) {
+                targetIndex = 0; // Pasti mendarat di Coklat
+            } else if (spinsLeft === 1) {
+                targetIndex = 5; // Pasti mendarat di Pilihan Bebas Admin
+            }
+
+            // Tiap sektor = 60 derajat (360/6)
+            // Sektor ke-i mulai dari i*60 derajat (dihitung dari kanan/3 o'clock, searah jarum jam)
+            // Pointer ada di atas (12 o'clock = -90 derajat dari 3 o'clock)
+            // Agar sektor targetIndex ada di bawah pointer:
+            // Kita perlu memutar roda sehingga pusat sektor target berada di posisi -90 derajat
+            // Pusat sektor target (dalam derajat roda asli) = targetIndex * 60 + 30
+            // Rotasi yang dibutuhkan = -(pusat sektor target) - 90 = -(targetIndex*60 + 30) - 90
+            // Lalu tambahkan 360*N putaran penuh agar kelihatan berputar
+
+            const sectorDeg = 360 / prizes.length; // 60
+            const centerOfTarget = targetIndex * sectorDeg + sectorDeg / 2; // pusat sektor dalam derajat roda
+            
+            // Acak posisi dalam sektor (agar tidak selalu tepat di tengah)
+            const randomInSector = (Math.random() - 0.5) * (sectorDeg - 10);
+            
+            // Rotasi akhir yang dibutuhkan (absolut) agar target ada di pointer (atas = -90 deg dari 3 o'clock)
+            const neededAbsRotation = -(centerOfTarget + randomInSector) - 90;
+            
+            // Normalisasi ke 0-360, lalu tambah putaran penuh agar lebih besar dari currentRotation
+            const fullSpins = 5 * 360; // 5 putaran penuh
+            // Hitung rotasi akhir: pastikan lebih besar dari currentRotation
+            let targetAbsolute = neededAbsRotation % 360;
+            // Cari nilai targetAbsolute yang > currentRotation dengan menambah fullSpins
+            while (targetAbsolute <= currentRotation) {
+                targetAbsolute += 360;
+            }
+            targetAbsolute += fullSpins;
+            
+            currentRotation = targetAbsolute;
+            wheelCanvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            // Tunggu sampai putaran selesai (5 detik)
+            setTimeout(() => {
+                spinsLeft--;
+                document.getElementById('chancesLeft').innerText = spinsLeft;
+                
+                if (targetIndex === 0) {
+                    resultText.innerHTML = `Wah! Kamu dapat <b>${prizes[targetIndex]}</b>! 🍫<br><span style="font-size:16px; color:#fff;">(Ayo pakai putaran terakhirmu!)</span>`;
+                    btn.disabled = false;
+                    btn.innerText = "Putar Terakhir!";
+                } else {
+                    // Teks baru anti-ribet, hapus kata screenshot
+                    resultText.innerHTML = `🎉 JACKPOT! Dapat <b>${prizes[targetIndex]}</b>! 🎉<br><br>
+                        <span style="font-size:16px; color:white;">Hasil 2 spin: <b>Coklat</b> ATAU <b>Pilihan Admin</b>.<br>
+                        Pilih hadiahmu dan langsung kasih tau admin lewat WA ya! 🥳</span>`;
+                    
+                    btn.style.display = 'none'; // Hilangkan tombol spin
+                    
+                    const waBtn = document.getElementById('waButton');
+                    waBtn.style.display = 'block'; // Tampilkan tombol WA
+                    
+                    // Kembang api meriah saat dapet hadiah admin
+                    for(let i=0; i<10; i++) {
+                        setTimeout(() => {
+                            if(audioCtx) playBoom();
+                        }, i * 300);
+                    }
+                }
+            }, 5000); 
+        });
+
+        // Event listener Tombol WA Anti-Ribet
+        document.getElementById('waButton').addEventListener('click', () => {
+            const noWa = '628155059122';
+            const teksPesan = encodeURIComponent('Halo admin! Angie udah selesai muter spin wheel nih. Hasilnya dapet Coklat sama Pilihan Bebas Admin. Angie mau pilih hadiah: ...');
+            window.open(`https://wa.me/${noWa}?text=${teksPesan}`, '_blank');
+        });
+
+        // --- NAVIGASI ANTAR HALAMAN ---
+        document.getElementById('startButton').addEventListener('click', () => {
+            initAudio(); 
+            document.getElementById('startScreen').style.opacity = '0';
+            setTimeout(() => { document.getElementById('startScreen').style.display = 'none'; animationRunning = true; updateTargets(); }, 800); 
+        });
+
+        document.getElementById('continueButton').addEventListener('click', () => {
+            const btn = document.getElementById('continueButton');
+            const wheelScreen = document.getElementById('wheelScreen');
+            
+            canvas.style.opacity = '0';
+            btn.style.opacity = '0';
+
+            wheelScreen.style.opacity = '1';
+            wheelScreen.style.pointerEvents = 'auto';
+
+            setTimeout(() => {
+                canvasActive = false; // Matikan partikel biar enteng
+                btn.style.display = 'none';
+            }, 1000);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
+Perbaiki logika spin nya bro agar spin pertama selalu mendarat di cokelat dan spin ke dua selalu mendarat di pilihan bebas admin dan kasih kode lengkap nya tanpa mengubah bagian yang tidak perlu atau lainnya
